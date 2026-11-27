@@ -1,5 +1,9 @@
 package main
 
+import "errors"
+
+var ErrNotSubscribed = errors.New("subscriber is not registered")
+
 type Broker struct {
 	messages    []string
 	subscribers map[string]*Subscriber
@@ -29,4 +33,18 @@ func (b *Broker) Subscribe(id string) *Subscriber {
 	sub = &Subscriber{id: id}
 	b.subscribers[id] = sub
 	return sub
+}
+
+func (b *Broker) Read(sub *Subscriber) ([]string, error) {
+	if sub == nil || b.subscribers[sub.id] != sub {
+		return nil, ErrNotSubscribed
+	}
+
+	if sub.position >= len(b.messages) {
+		return []string{}, nil
+	}
+
+	messages := b.messages[sub.position:]
+	sub.position = len(b.messages)
+	return messages, nil
 }

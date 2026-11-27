@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"slices"
 	"testing"
 )
@@ -69,6 +70,98 @@ func TestSubscribe(t *testing.T) {
 		}
 		if len(broker.subscribers) != 2 {
 			t.Errorf("got %d subscribers want 2", len(broker.subscribers))
+		}
+	})
+}
+
+func TestRead(t *testing.T) {
+	t.Run("returns all messages from the start", func(t *testing.T) {
+		broker := NewBroker()
+		broker.Publish("one")
+		broker.Publish("two")
+		sub := broker.Subscribe("sub-1")
+
+		got, err := broker.Read(sub)
+
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		assertMessages(t, got, []string{"one", "two"})
+	})
+
+	t.Run("does not return the same messages twice", func(t *testing.T) {
+		broker := NewBroker()
+		broker.Publish("one")
+		sub := broker.Subscribe("sub-1")
+
+		broker.Read(sub)
+		got, err := broker.Read(sub)
+
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		assertMessages(t, got, []string{})
+	})
+
+	t.Run("only returns new messages after a previous read", func(t *testing.T) {
+		broker := NewBroker()
+		sub := broker.Subscribe("sub-1")
+		broker.Publish("one")
+		broker.Read(sub)
+		broker.Publish("two")
+
+		got, err := broker.Read(sub)
+
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		assertMessages(t, got, []string{"two"})
+	})
+
+	t.Run("subscribers read independently", func(t *testing.T) {
+		broker := NewBroker()
+		broker.Publish("one")
+		broker.Publish("two")
+
+		sub1 := broker.Subscribe("sub-1")
+		sub2 := broker.Subscribe("sub-2")
+
+		got1, err1 := broker.Read(sub1)
+		got2, err2 := broker.Read(sub2)
+
+		if err1 != nil {
+			t.Fatalf("sub1 error: %v", err1)
+		}
+		if err2 != nil {
+			t.Fatalf("sub2 error: %v", err2)
+		}
+		assertMessages(t, got1, []string{"one", "two"})
+		assertMessages(t, got2, []string{"one", "two"})
+	})
+
+	t.Run("empty broker returns empty slice", func(t *testing.T) {
+		broker := NewBroker()
+		sub := broker.Subscribe("sub-1")
+
+		got, err := broker.Read(sub)
+
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		assertMessages(t, got, []string{})
+		if sub.position != 0 {
+			t.Errorf("got position %d want 0", sub.position)
+		}
+	})
+
+	t.Run("unregistered subscriber returns an error", func(t *testing.T) {
+		broker := NewBroker()
+		fake := &Subscriber{id: "ghost"}
+
+		_, err := broker.Read(fake)
+
+		if !errors.Is(err, ErrNotSubscribed) {
+			t.Errorf("got error %v want %v", err, ErrNotSubscribed)
 		}
 	})
 }
