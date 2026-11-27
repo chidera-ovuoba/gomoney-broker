@@ -21,11 +21,12 @@ func (b *Broker) Publish(message string) {
 }
 
 func (b *Broker) Subscribe(id string) *Subscriber {
-	if existing, ok := b.subscribers[id]; ok {
-		return existing
+	sub := b.subscribers[id]
+	if sub != nil {
+		return sub
 	}
 
-	sub := &Subscriber{id: id}
+	sub = &Subscriber{id: id}
 	b.subscribers[id] = sub
 	return sub
 }
