@@ -1,6 +1,9 @@
 package main
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 var ErrNotSubscribed = errors.New("subscriber is not registered")
 
@@ -44,7 +47,7 @@ func (b *Broker) Read(sub *Subscriber) ([]string, error) {
 		return []string{}, nil
 	}
 
-	messages := b.messages[sub.position:]
+	messages := slices.Clone(b.messages[sub.position:])
 	sub.position = len(b.messages)
 	return messages, nil
 }

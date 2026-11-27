@@ -5,19 +5,19 @@ import "fmt"
 func main() {
 	broker := NewBroker()
 
-	broker.Publish("payment received")
-	broker.Publish("wallet credited")
-	broker.Publish("transfer started")
-	broker.Publish("transfer completed")
-	broker.Publish("receipt generated")
+	broker.Publish("Message 1")
+	broker.Publish("Message 2")
+	broker.Publish("Message 3")
+	broker.Publish("Message 4")
+	broker.Publish("Message 5")
 
 	sub1 := broker.Subscribe("sub-1")
 
-	broker.Publish("refund requested")
-	broker.Publish("refund approved")
-	broker.Publish("wallet debited")
-	broker.Publish("notification sent")
-	broker.Publish("audit log written")
+	broker.Publish("Message 6")
+	broker.Publish("Message 7")
+	broker.Publish("Message 8")
+	broker.Publish("Message 9")
+	broker.Publish("Message 10")
 
 	sub2 := broker.Subscribe("sub-2")
 
